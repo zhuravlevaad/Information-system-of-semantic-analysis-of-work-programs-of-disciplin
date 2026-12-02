@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+
+  <link rel="stylesheet" href="{{ url_for('static', path='styles.css') }}">
+</head>
+
+<body>
+
+  <!-- Верхняя панель сайта -->
+  <header class="site-header">
+    <a class="site-brand" href="/">
+      <span class="site-brand-icon">✦</span>
+
+      <span class="site-brand-text">
+        <strong>Anti-плагиат</strong>
+        <small>Проверка РПД на уникальность</small>
+      </span>
+    </a>
+
+    {% if request.state.user %}
+    <div class="header-user">
+      <span class="header-user-name">
+        {{ request.state.user.login }} ·
+        {{ 'администратор' if request.state.user.role == 'admin' else 'пользователь' }}
+      </span>
+      <form action="/logout" method="post">
+        <button class="ghost-btn compact" type="submit">Выйти</button>
+      </form>
+    </div>
+    {% endif %}
+  </header>
+
+
+  <!-- Основное содержимое -->
+  <main class="content">
+    {% block content %}{% endblock %}
+  </main>
+
+
+  <!-- Всплывающие сообщения -->
+  <div
+    class="toast"
+    id="toast"
+    aria-live="polite">
+  </div>
+
+
+  <script src="{{ url_for('static', path='app.js') }}"></script>
+
+  {% block scripts %}{% endblock %}
+
+</body>
+</html>

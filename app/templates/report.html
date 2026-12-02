@@ -1,0 +1,462 @@
+
+{% extends "base.html" %}
+{% block title %}Отчёт #{{ row.id }} — {{ app_name }}{% endblock %}
+{% block page_title %}Отчёт по проверке{% endblock %}
+
+{% block content %}
+
+<style>
+.report-page {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  color: #172033;
+}
+
+.report-page * {
+  box-sizing: border-box;
+}
+
+.report-page .report-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  align-items: start;
+  gap: 24px;
+  padding: 28px;
+  background: #fff;
+  border: 1px solid #e2e7f1;
+  border-radius: 22px;
+}
+
+.report-page .report-heading {
+  min-width: 0;
+}
+
+.report-page .section-kicker {
+  margin-bottom: 10px;
+}
+
+.report-page .report-heading h2 {
+  margin: 0 0 12px;
+  font-size: clamp(21px, 2.2vw, 30px);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.report-page .report-date {
+  margin: 0;
+  color: #687791;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.report-page .score-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #e2e7f1;
+  border-radius: 16px;
+  background: #f8f9ff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.report-page .score-card span,
+.report-page .score-card small {
+  color: #687791;
+  line-height: 1.5;
+}
+
+.report-page .score-card strong {
+  font-size: clamp(30px, 3vw, 40px);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.report-page .report-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.report-page .stat-card {
+  min-width: 0;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #e2e7f1;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.report-page .stat-card span,
+.report-page .stat-card small {
+  color: #687791;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.report-page .stat-card strong {
+  font-size: 23px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.report-page .action-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.report-page .action-strip a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 11px 18px;
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.report-page .report-panel {
+  min-width: 0;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e2e7f1;
+  border-radius: 22px;
+}
+
+.report-page .report-panel .panel-head {
+  margin-bottom: 20px;
+}
+
+.report-page .match-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.report-page .match-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #e2e7f1;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.report-page .match-top,
+.report-page .match-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.report-page .match-top {
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.report-page .fragment-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.report-page .fragment-grid > div {
+  min-width: 0;
+}
+
+.report-page .fragment-grid label {
+  display: block;
+  margin-bottom: 8px;
+  color: #687791;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.report-page .fragment-grid p {
+  margin: 0;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.report-page .explanation,
+.report-page .source-line {
+  margin-top: 16px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.report-page .source-line {
+  color: #687791;
+  font-size: 13px;
+}
+
+.report-page .empty-state {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  padding: 24px;
+}
+
+.report-page .empty-state span {
+  max-width: 480px;
+  color: #687791;
+  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .report-page .report-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .report-page .report-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .report-page {
+    gap: 16px;
+  }
+
+  .report-page .report-hero,
+  .report-page .report-panel {
+    padding: 18px;
+    border-radius: 16px;
+  }
+
+  .report-page .report-stats,
+  .report-page .fragment-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .report-page .action-strip {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .report-page .action-strip a {
+    width: 100%;
+  }
+
+  .report-page .match-card {
+    padding: 16px;
+  }
+}
+</style>
+
+<div class="report-page">
+
+  <!-- Основная информация об отчёте -->
+  <section class="report-hero">
+
+    <div class="report-heading">
+      <div class="section-kicker">Результат анализа</div>
+
+      <h2>{{ row.filename }}</h2>
+
+      <p class="report-date">
+        Проверка №{{ row.id }} ·
+        {{ row.created_at[:19].replace('T', ' ') }}
+      </p>
+    </div>
+
+    <div class="score-card">
+      <span>Оригинальность</span>
+
+      <strong>{{ '%.1f'|format(row.originality) }}%</strong>
+
+      <small>
+        {{ result.matched_words }} из {{ result.total_words }}
+        слов отмечены как совпадения
+      </small>
+    </div>
+
+  </section>
+
+
+  <!-- Краткая статистика -->
+  <section class="stats-grid report-stats">
+
+    <div class="stat-card">
+      <span>Совпадений</span>
+      <strong>{{ result.match_count }}</strong>
+      <small>Кандидаты на проверку</small>
+    </div>
+
+    <div class="stat-card">
+      <span>Порог сходства</span>
+      <strong>{{ '%.2f'|format(result.threshold) }}</strong>
+      <small>Для поиска похожих фрагментов</small>
+    </div>
+
+    <div class="stat-card">
+      <span>MCP</span>
+      <strong>{{ 'ON' if result.mcp_used else 'FALLBACK' }}</strong>
+      <small>Способ поиска фрагментов</small>
+    </div>
+
+    <div class="stat-card">
+      <span>PDF</span>
+      <strong>✓</strong>
+      <small>Доступна версия с подсветкой</small>
+    </div>
+
+  </section>
+
+
+  <!-- Кнопки действий -->
+  <section class="action-strip">
+
+    <a
+      class="primary-btn"
+      href="/reports/{{ row.id }}/pdf"
+    >
+      Скачать PDF с подсветкой
+    </a>
+
+    <a
+      class="ghost-btn"
+      href="/reports/{{ row.id }}/json"
+    >
+      Открыть JSON
+    </a>
+
+    <a
+      class="ghost-btn"
+      href="/"
+    >
+      Новая проверка
+    </a>
+
+  </section>
+
+
+  <!-- Найденные совпадения -->
+  <section class="panel report-panel">
+
+    <div class="panel-head">
+      <div>
+        <div class="section-kicker">Найденные фрагменты</div>
+        <h3>Кандидаты на заимствование</h3>
+      </div>
+    </div>
+
+    {% if result.matches %}
+
+      <div class="match-list">
+
+        {% for match in result.matches %}
+
+          <article class="match-card">
+
+            <div class="match-top">
+
+              <div class="match-meta">
+
+                <span class="page-pill">
+                  Страница {{ match.page }}
+                </span>
+
+                <span class="similarity-pill">
+                  Сходство:
+                  {{ '%.2f'|format(match.similarity) }}
+                </span>
+
+                {% if match.source_rpd_id %}
+                  <span class="source-pill">
+                    Источник №{{ match.source_rpd_id }}
+                  </span>
+                {% endif %}
+
+              </div>
+
+              <span class="risk-label">
+                Требует проверки
+              </span>
+
+            </div>
+
+
+            <div class="fragment-grid">
+
+              <div>
+                <label>Проверяемый фрагмент</label>
+                <p>{{ match.text }}</p>
+              </div>
+
+              <div>
+                <label>Похожий фрагмент из базы</label>
+                <p>{{ match.source_text }}</p>
+              </div>
+
+            </div>
+
+
+            <div class="explanation">
+              <strong>Комментарий:</strong>
+              {{ match.explanation }}
+            </div>
+
+            <div class="source-line">
+              Источник:
+              <b>{{ match.source_title }}</b>
+              {% if match.source_origin == 'reference' %}
+                · База: эталонная SQLite
+              {% else %}
+                · База: загруженные РПД
+                · Дисциплина: {{ match.discipline_id }}
+                · Страница источника: {{ match.source_page }}
+              {% endif %}
+            </div>
+
+          </article>
+
+        {% endfor %}
+
+      </div>
+
+    {% else %}
+
+      <div class="empty-state large">
+
+        <div class="empty-symbol">✓</div>
+
+        <strong>Значимых совпадений не найдено</strong>
+
+        <span>
+          Ни один найденный фрагмент не превысил установленный
+          порог сходства. Это не гарантирует абсолютное отсутствие
+          заимствований: для ВКР порог следует проверить на примерах
+          с известными результатами.
+        </span>
+
+      </div>
+
+    {% endif %}
+
+  </section>
+
+</div>
+
+{% endblock %}

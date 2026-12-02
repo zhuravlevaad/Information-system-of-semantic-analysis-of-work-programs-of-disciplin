@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}Администратор — пополнение базы{% endblock %}
+
+
+{% block content %}
+
+<section class="intro-section">
+
+  <div class="intro-content">
+
+    <h1>
+      Пополнение эталонной базы
+    </h1>
+
+    <p>
+      Загрузите рабочую программу дисциплины в формате PDF. Система разобьёт текст
+      на фрагменты, проиндексирует их и добавит в эталонную базу. Эти файлы
+      не проверяются на уникальность и не попадают в историю проверок.
+    </p>
+
+  </div>
+
+</section>
+
+
+<section class="workspace-grid">
+
+  <!-- =======================================================
+       ЗАГРУЗКА РПД В БАЗУ
+       ======================================================= -->
+
+  <div class="panel upload-panel">
+
+    <div class="panel-head">
+
+      <div>
+        <h2>
+          Загрузить РПД в базу
+        </h2>
+      </div>
+
+    </div>
+
+
+    <form
+      method="post"
+      enctype="multipart/form-data"
+      id="adminUploadForm"
+    >
+
+      <div
+        class="dropzone"
+        id="dropzone"
+      >
+
+        <input
+          type="file"
+          name="file"
+          id="fileInput"
+          accept="application/pdf,.pdf"
+        >
+
+        <div class="upload-icon">
+          ↑
+        </div>
+
+        <strong id="fileTitle">
+          Перетащите PDF сюда
+        </strong>
+
+        <span id="fileHint">
+          или выберите файл на компьютере
+        </span>
+
+        <button
+          class="choose-file-btn"
+          type="button"
+          id="chooseFileBtn"
+        >
+          Выбрать PDF
+        </button>
+
+        <div
+          class="selected-file"
+          id="selectedFile"
+        ></div>
+
+      </div>
+
+
+      <div class="note-box">
+
+        <span class="note-icon">
+          i
+        </span>
+
+        <p>
+          Для корректной индексации PDF должен содержать текстовый слой.
+          Индексация занимает от нескольких секунд до минуты.
+        </p>
+
+      </div>
+
+
+      <button
+        class="primary-btn wide"
+        type="submit"
+        id="adminUploadBtn"
+      >
+        Добавить в базу
+      </button>
+
+    </form>
+
+  </div>
+
+
+  <!-- =======================================================
+       СОСТОЯНИЕ БАЗЫ
+       ======================================================= -->
+
+  <div class="panel knowledge-panel">
+
+    <div class="panel-head">
+
+      <div>
+
+        <h2>
+          Эталонная база
+        </h2>
+
+        <p class="panel-description">
+          {% if rag_status.reference.chunks %}
+            В индексе <strong id="refChunks">{{ rag_status.reference.chunks }}</strong> фрагментов.
+          {% elif reference.available %}
+            Файл базы найден, но индекс не построен. Выполните
+            <code>python scripts/build_reference_index.py</code>.
+          {% else %}
+            Файл эталонной базы не найден. Проверьте REFERENCE_DB_PATH в файле .env.
+          {% endif %}
+        </p>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
+
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+(function () {
+
+  const form = document.getElementById('adminUploadForm');
+  const input = document.getElementById('fileInput');
+  const button = document.getElementById('adminUploadBtn');
+  const dropzone = document.getElementById('dropzone');
+  const fileTitle = document.getElementById('fileTitle');
+  const fileHint = document.getElementById('fileHint');
+  const selectedFile = document.getElementById('selectedFile');
+
+    // Всплывающее окно: тот же элемент #toast и те же стили, что у сообщений на главной странице
+  const toast = document.getElementById('toast');
+
+  const notify = (message) => {
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add('show');
+    window.clearTimeout(notify._timer);
+    notify._timer = window.setTimeout(() => toast.classList.remove('show'), 3800);
+  };
+
+  const isPdf = (file) =>
+    file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+
+
+  // app.js пишет «готов к проверке», для администратора текст другой
+  const fixHint = () => window.setTimeout(() => {
+    if (dropzone.classList.contains('has-file')) {
+      fileHint.textContent = 'Документ готов к добавлению в базу';
+    }
+  }, 0);
+
+  input.addEventListener('change', fixHint);
+  dropzone.addEventListener('drop', fixHint);
+
+
+  const resetDropzone = () => {
+    input.value = '';
+    dropzone.classList.remove('has-file');
+    fileTitle.textContent = 'Перетащите PDF сюда';
+    fileHint.textContent = 'или выберите файл на компьютере';
+    selectedFile.textContent = '';
+  };
+
+
+  form.addEventListener('submit', async (event) => {
+
+    event.preventDefault();
+
+    if (!input.files.length) {
+      notify('Сначала выберите PDF-файл.');
+      return;
+    }
+
+    if (!isPdf(input.files[0])) {
+      notify('Можно загрузить только PDF-файл.');
+      return;
+    }
+
+
+    button.disabled = true;
+    button.textContent = 'Индексация…';
+
+    try {
+
+      const response = await fetch('/admin/upload', {
+        method: 'POST',
+        body: new FormData(form),
+      });
+
+      let data = {};
+
+      try {
+        data = await response.json();
+      } catch (error) {
+        data = {};
+      }
+
+      if (!response.ok || !data.ok) {
+        throw new Error(
+          data.error || 'Ошибка загрузки файла. Файл не был добавлен в базу.'
+        );
+      }
+
+      notify(data.message);
+
+      const counter = document.getElementById('refChunks');
+      if (counter && data.index_chunks) counter.textContent = data.index_chunks;
+
+      resetDropzone();
+
+    } catch (error) {
+
+      notify(error.message || 'Ошибка загрузки файла. Файл не был добавлен в базу.');
+
+    } finally {
+
+      button.disabled = false;
+      button.textContent = 'Добавить в базу';
+
+    }
+
+  });
+
+})();
+</script>
+{% endblock %}

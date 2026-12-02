@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block title %}
+Антиплагиат — Проверка РПД на уникальность
+{% endblock %}
+
+
+{% block content %}
+
+<!-- =========================================================
+     ОСНОВНОЙ БЛОК
+     ========================================================= -->
+
+<section class="intro-section">
+
+  <div class="intro-content">
+
+    <h1>
+      Проверка РПД на уникальность
+    </h1>
+
+    <p>
+      Загрузите рабочую программу дисциплины в формате PDF.
+      Система сравнит её текст с РПД из базы и покажет найденные
+      текстовые совпадения.
+    </p>
+
+  </div>
+
+</section>
+
+
+<!-- =========================================================
+     РАБОЧАЯ ОБЛАСТЬ
+     ========================================================= -->
+
+<section class="workspace-grid" id="upload">
+
+
+  <!-- =======================================================
+       ЗАГРУЗКА ДОКУМЕНТА
+       ======================================================= -->
+
+  <div class="panel upload-panel">
+
+    <div class="panel-head">
+
+      <div>
+        <h2>
+          Загрузить РПД
+        </h2>
+      </div>
+
+    </div>
+
+
+    <form
+      action="/analyze"
+      method="post"
+      enctype="multipart/form-data"
+      id="uploadForm"
+    >
+
+      <!-- Область загрузки -->
+
+      <div
+        class="dropzone"
+        id="dropzone"
+      >
+
+        <input
+          type="file"
+          name="file"
+          id="fileInput"
+          accept="application/pdf,.pdf"
+          required
+        >
+
+
+        <div class="upload-icon">
+          ↑
+        </div>
+
+
+        <strong id="fileTitle">
+          Перетащите PDF сюда
+        </strong>
+
+
+        <span id="fileHint">
+          или выберите файл на компьютере
+        </span>
+
+
+        <button
+          class="choose-file-btn"
+          type="button"
+          id="chooseFileBtn"
+        >
+          Выбрать PDF
+        </button>
+
+
+        <div
+          class="selected-file"
+          id="selectedFile"
+        ></div>
+
+      </div>
+
+
+      <!-- Информация -->
+
+      <div class="note-box">
+
+        <span class="note-icon">
+          i
+        </span>
+
+        <p>
+          Для корректной проверки PDF должен содержать текстовый слой.
+        </p>
+
+      </div>
+
+
+      <!-- Запуск проверки -->
+
+      <button
+        class="primary-btn wide"
+        type="submit"
+        id="analyzeBtn"
+      >
+        Проверить документ
+      </button>
+
+    </form>
+
+  </div>
+
+
+
+  <!-- =======================================================
+       БАЗА ДАННЫХ
+       ======================================================= -->
+
+  <div class="panel knowledge-panel">
+
+    <div class="panel-head">
+
+      <div>
+
+        <h2>
+          База РПД
+        </h2>
+
+        <p class="panel-description">
+          Загруженный документ сравнивается только с эталонной базой РПД (SQLite).
+          Загруженные файлы сохраняются только в истории проверок.
+        </p>
+
+        <p class="panel-description">
+          Эталонная база:
+          {% if rag_status.reference.chunks %}
+            {{ rag_status.reference.chunks }} фрагментов в индексе.
+          {% elif reference.available %}
+            файл найден, индекс не построен.
+          {% else %}
+            файл не найден.
+          {% endif %}
+        </p>
+
+      </div>
+
+
+      <button
+        class="ghost-btn compact"
+        id="syncBtn"
+        type="button"
+      >
+        Синхронизация базы
+      </button>
+
+    </div>
+
+  </div>
+
+</section>
+
+
+
+<!-- =========================================================
+     ИСТОРИЯ ПРОВЕРОК
+     ========================================================= -->
+
+<section class="panel recent-panel">
+
+  <div class="panel-head">
+
+    <div>
+
+      <h2>
+        Последние проверки
+      </h2>
+
+    </div>
+
+  </div>
+
+
+  {% if recent %}
+
+    <div class="table-wrap">
+
+      <table>
+
+        <thead>
+
+          <tr>
+            <th>Файл</th>
+            <th>Уникальность</th>
+            <th>Совпадений</th>
+            <th>Дата</th>
+            <th></th>
+          </tr>
+
+        </thead>
+
+
+        <tbody>
+
+        {% for item in recent %}
+
+          <tr>
+
+            <td>
+              <strong>
+                {{ item.filename }}
+              </strong>
+            </td>
+
+
+            <td>
+
+              <span
+                class="score {{ 'good' if item.originality >= 80 else 'warn' }}"
+              >
+                {{ '%.1f'|format(item.originality) }}%
+              </span>
+
+            </td>
+
+
+            <td>
+              {{ item["matched_words"] }} слов
+            </td>
+
+
+            <td>
+              {{ item.created_at[:19].replace('T', ' ') }}
+            </td>
+
+
+            <td>
+
+              <a
+                class="row-link"
+                href="/reports/{{ item.id }}"
+              >
+                Открыть
+              </a>
+
+            </td>
+
+          </tr>
+
+        {% endfor %}
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  {% else %}
+
+    <div class="empty-inline">
+      Проверенные документы появятся здесь.
+    </div>
+
+  {% endif %}
+
+</section>
+
+
+{% endblock %}

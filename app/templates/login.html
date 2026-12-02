@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Авторизация — {{ app_name }}{% endblock %}
+
+
+{% block content %}
+
+<section class="auth-wrap">
+
+<div class="panel auth-card">
+
+    <div class="auth-head">
+      <span class="site-brand-icon">✦</span>
+      <h1 class="auth-title">Авторизация</h1>
+      <p class="auth-subtitle">Введите логин и пароль, чтобы продолжить.</p>
+    </div>
+
+    {% if error %}
+    <div class="auth-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form
+      class="auth-form"
+      action="/login"
+      method="post"
+    >
+
+      <label class="field">
+        <span>Логин</span>
+        <input
+          type="text"
+          name="login"
+          value="{{ login }}"
+          autocomplete="username"
+          autofocus
+        >
+      </label>
+
+
+      <label class="field">
+        <span>Пароль</span>
+        <input
+          type="password"
+          name="password"
+          autocomplete="current-password"
+        >
+      </label>
+
+
+      <button
+        class="primary-btn wide"
+        type="submit"
+      >
+        Войти
+      </button>
+
+    </form>
+
+  </div>
+
+</section>
+
+{% endblock %}
